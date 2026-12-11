@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>የደላላ መዝገብ</title>
+<meta name="claude:search" content="Mobile-first order and commission ledger for a goods broker, written in Amharic. Track customer orders, agreed prices, commission earned and expected, a list of items to advertise, with Ethiopian calendar dates. Resembles a small CRM or bookkeeping notebook.">
+<meta name="theme-color" content="#0b6b4f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="የደላላ መዝገብ">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Ethiopic:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* layout: one-column phone app, top summary, bottom tab bar */
+:root{--bg:#f3f6f4;--surface:#fff;--ink:#12261f;--muted:#5b6b64;--line:#dbe3df;--accent:#0b6b4f;--accent-ink:#fff;--money:#a8560a;--good:#15803d;--warn:#b45309;--bad:#b91c1c;--info:#1d4ed8;--font:"Noto Sans Ethiopic","Nyala","Abyssinica SIL",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0e1714;--surface:#15221d;--ink:#e6efeb;--muted:#93a59d;--line:#263630;--accent:#34c08e;--accent-ink:#04251a;--money:#f0a54a;--good:#4ade80;--warn:#f0a54a;--bad:#f87171;--info:#7aa7ff}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0e1714;--surface:#15221d;--ink:#e6efeb;--muted:#93a59d;--line:#263630;--accent:#34c08e;--accent-ink:#04251a;--money:#f0a54a;--good:#4ade80;--warn:#f0a54a;--bad:#f87171;--info:#7aa7ff}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.55;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding:calc(18px + env(safe-area-inset-top)) 16px 14px;background:var(--accent);color:var(--accent-ink)}
+.top-in{max-width:640px;margin:0 auto;display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.top h1{margin:0;font-size:22px;font-weight:800;text-wrap:balance}
+.top .date{font-size:14px;opacity:.9;margin:0}
+.badge{font-size:12px;padding:3px 10px;border-radius:99px;border:1px solid currentColor;opacity:.9;white-space:nowrap}
+main{max-width:640px;margin:0 auto;padding:16px}
+</style>
+<header class="top">
+  <div class="top-in">
+    <div>
+      <h1 id="appName">የደላላ መዝገብ</h1>
+      <p class="date" id="todayStr"></p>
+    </div>
+    <span class="badge" id="modeBadge">በመጫን ላይ…</span>
+  </div>
+</header>
+
+<main id="view" aria-live="polite"></main>
+
+<style>
+.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+.tabs button{flex:1;border:0;background:none;padding:10px 4px 9px;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--muted);font-size:13px;cursor:pointer;min-height:56px}
+.tabs button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabs button[aria-current="page"]{color:var(--accent);font-weight:600}
+</style>
+<nav class="tabs" aria-label="ዋና ምናሌ">
+  <button data-tab="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>ዋና</button>
+  <button data-tab="orders"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg>ትዕዛዝ</button>
+  <button data-tab="items"><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10"/></svg>እቃ</button>
+  <button data-tab="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 00-.1-1.2l2-1.5-2-3.4-2.3.9a7 7 0 00-2-1.2L14 3h-4l-.6 2.6a7 7 0 00-2 1.2l-2.3-.9-2 3.4 2 1.5a7 7 0 000 2.4l-2 1.5 2 3.4 2.3-.9a7 7 0 002 1.2L10 21h4l.6-2.6a7 7 0 002-1.2l2.3.9 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z"/></svg>ቅንብር</button>
+</nav>
+
+<style>
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.sheet-card{background:var(--surface);width:100%;max-width:640px;max-height:92%;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
+.sheet-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.sheet-head h2{margin:0;font-size:18px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:30;font-size:15px;max-width:90%}
+</style>
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-head"><h2 id="sheetTitle"></h2><button class="btn ghost" id="sheetClose" type="button">ዝጋ</button></div>
+    <div id="sheetBody"></div>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<style>
+/* shared controls and cards */
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 16px;cursor:pointer;font-weight:600;min-height:44px}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.ghost{border-color:transparent;background:none;color:var(--muted)}
+.btn.danger{color:var(--bad);border-color:var(--bad)}
+.btn.small{min-height:36px;padding:6px 12px;font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row.between{justify-content:space-between}
+.stack{display:flex;flex-direction:column;gap:12px}
+h2.sec{font-size:15px;margin:22px 0 10px;color:var(--muted);font-weight:600}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px}
+.empty{border:1px dashed var(--line);border-radius:14px;padding:22px 16px;text-align:center;color:var(--muted)}
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
+.field label{font-size:14px;color:var(--muted)}
+.field input,.field select,.field textarea{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+.field textarea{min-height:84px;resize:vertical}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:360px){.two{grid-template-columns:1fr}}
+.num{font-variant-numeric:tabular-nums}
+</style>
+
+<style>
+/* home */
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0}
+.tile.main{grid-column:1/-1;border-color:var(--accent)}
+.tile .k{font-size:14px;color:var(--muted);margin:0}
+.tile .v{font-size:26px;font-weight:800;margin:2px 0 0;font-variant-numeric:tabular-nums}
+.tile.main .v{font-size:34px;color:var(--money)}
+.tile .u{font-size:14px;font-weight:400;color:var(--muted)}
+</style>
+<style>
+/* orders and items */
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:6px 14px;white-space:nowrap;cursor:pointer;min-height:38px}
+.chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.ord{border-left:5px solid var(--c,var(--muted));text-align:left;width:100%;display:block;cursor:pointer}
+.ord .t{font-weight:700;font-size:17px;margin:0}
+.ord .s{color:var(--muted);font-size:14px;margin:2px 0 8px;overflow-wrap:anywhere}
+.ord .m{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}
+.ord .price{font-weight:700}
+.ord .comm{color:var(--money);font-weight:700}
+.pill{font-size:13px;padding:2px 10px;border-radius:99px;border:1px solid var(--c,var(--muted));color:var(--c,var(--muted))}
+.st-new{--c:var(--muted)}.st-neg{--c:var(--warn)}.st-bought{--c:var(--info)}.st-done{--c:var(--good)}.st-x{--c:var(--bad)}
+.ordwrap{display:flex;flex-direction:column;gap:8px}
+.fab{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:6;box-shadow:0 4px 14px rgba(0,0,0,.25);border-radius:99px;padding:12px 20px}
+.itm .t{font-weight:700;font-size:17px;margin:0}
+.itm .p{color:var(--money);font-weight:700;margin:0}
+.itm .n{color:var(--muted);font-size:14px;margin:4px 0 0;overflow-wrap:anywhere}
+.help ol{margin:8px 0 0;padding-left:20px}
+.help li{margin-bottom:4px}
+</style>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const ST = {new:"አዲስ", neg:"በድርድር", bought:"ተገዝቷል", done:"ተጠናቋል", x:"ተሰርዟል"};
+const FLOW = ["new","neg","bought","done"];
+const MONTHS = ["መስከረም","ጥቅምት","ኅዳር","ታኅሣሥ","ጥር","የካቲት","መጋቢት","ሚያዝያ","ግንቦት","ሰኔ","ሐምሌ","ነሐሴ","ጳጉሜ"];
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = n => Number(n || 0).toLocaleString("en-US");
+
+/* Ethiopian calendar from a Gregorian Date */
+function eth(date){
+  const y = date.getFullYear(), m = date.getMonth() + 1, d = date.getDate();
+  const a = Math.floor((14 - m) / 12), yy = y + 4800 - a, mm = m + 12 * a - 3;
+  const jdn = d + Math.floor((153 * mm + 2) / 5) + 365 * yy + Math.floor(yy / 4) - Math.floor(yy / 100) + Math.floor(yy / 400) - 32045;
+  const k = jdn - 1724221, yr = Math.floor((4 * k + 1463) / 1461);
+  const doy = k - (365 * (yr - 1) + Math.floor(yr / 4));
+  return { y: yr, m: Math.floor(doy / 30) + 1, d: (doy % 30) + 1 };
+}
+const ethStr = ts => { const e = eth(new Date(ts)); return e.d + " " + MONTHS[e.m - 1] + " " + e.y; };
+
+/* state and storage */
+let state = { orders: [], items: [], settings: { pct: 5, name: "" } };
+let mode = "local", col = null, tab = "home", filter = "all";
+const LS = "dalala_v1";
+function loadLocal(){ try { const s = JSON.parse(localStorage.getItem(LS)); if (s && s.orders) state = Object.assign(state, s); } catch (e) {} }
+function saveLocal(){ try { localStorage.setItem(LS, JSON.stringify(state)); } catch (e) {} }
+function toast(msg){ const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => { t.hidden = true; }, 2200); }
+function newId(p){ return p + "-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
+
+async function put(kind, obj){
+  const list = kind === "o" ? state.orders : state.items;
+  const i = list.findIndex(x => x.id === obj.id);
+  if (i >= 0) list[i] = obj; else list.unshift(obj);
+  if (mode === "db") { try { await col.doc(obj.id).set(Object.assign({ t: kind }, obj)); } catch (e) { toast("አልተቀመጠም፣ እንደገና ሞክር"); } }
+  else saveLocal();
+  render();
+}
+async function remove(kind, id){
+  const key = kind === "o" ? "orders" : "items";
+  state[key] = state[key].filter(x => x.id !== id);
+  if (mode === "db") { try { await col.doc(id).delete(); } catch (e) { toast("አልተሰረዘም"); } } else saveLocal();
+  render();
+}
+async function putSettings(s){
+  state.settings = s;
+  if (mode === "db") { try { await col.doc("settings").set(Object.assign({ t: "s" }, s)); } catch (e) { toast("አልተቀመጠም"); } } else saveLocal();
+  render();
+}
+
+/* sheet */
+function openSheet(title, html){ $("#sheetTitle").textContent = title; $("#sheetBody").innerHTML = html; $("#sheet").hidden = false; $("#sheet .sheet-card").scrollTop = 0; }
+function closeSheet(){ $("#sheet").hidden = true; }
+$("#sheetClose").addEventListener("click", closeSheet);
+$("#sheet").addEventListener("click", e => { if (e.target.id === "sheet") closeSheet(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheet(); });
+
+async function copyText(text){
+  try { await navigator.clipboard.writeText(text); toast("ተቀድቷል"); }
+  catch (e) {
+    openSheet("ጽሑፉን ቅዳ", '<div class="field"><label for="cp">ተጭነህ ይዘህ ሁሉንም ምረጥና ቅዳ</label><textarea id="cp" rows="8" readonly></textarea></div>');
+    $("#cp").value = text; $("#cp").focus(); $("#cp").select();
+  }
+}
+
+/* views */
+function monthKey(ts){ const e = eth(new Date(ts)); return e.y * 20 + e.m; }
+function stats(){
+  const nowKey = monthKey(Date.now());
+  const done = state.orders.filter(o => o.status === "done");
+  const open = state.orders.filter(o => ["new","neg","bought"].includes(o.status));
+  const sum = l => l.reduce((a, o) => a + (Number(o.comm) || 0), 0);
+  return {
+    month: sum(done.filter(o => monthKey(o.doneAt || o.date) === nowKey)),
+    total: sum(done), expected: sum(open), open, doneCount: done.length
+  };
+}
+function orderCard(o){
+  return '<button class="card ord st-' + o.status + '" data-edit="' + esc(o.id) + '" type="button">' +
+    '<p class="t">' + esc(o.item) + '</p>' +
+    '<p class="s">' + esc(o.cust || "ደንበኛ አልተጻፈም") + (o.phone ? " · " + esc(o.phone) : "") + " · " + esc(ethStr(o.date)) + '</p>' +
+    '<div class="m"><span class="price num">' + fmt(o.price) + ' ብር</span><span class="comm num">ኮሚሽን ' + fmt(o.comm) + '</span><span class="pill">' + ST[o.status] + '</span></div></button>';
+}
+function viewHome(){
+  const s = stats(), e = eth(new Date());
+  const recent = s.open.slice().sort((a, b) => b.date - a.date).slice(0, 5);
+  let h = '<div class="tiles">' +
+    '<div class="tile main"><p class="k">በ' + MONTHS[e.m - 1] + ' ያገኘሁት ኮሚሽን</p><p class="v">' + fmt(s.month) + ' <span class="u">ብር</span></p></div>' +
+    '<div class="tile"><p class="k">የሚጠበቅ ኮሚሽን</p><p class="v">' + fmt(s.expected) + ' <span class="u">ብር</span></p></div>' +
+    '<div class="tile"><p class="k">ክፍት ትዕዛዞች</p><p class="v">' + s.open.length + '</p></div>' +
+    '<div class="tile"><p class="k">የተጠናቀቁ</p><p class="v">' + s.doneCount + '</p></div>' +
+    '<div class="tile"><p class="k">ጠቅላላ ያገኘሁት</p><p class="v">' + fmt(s.total) + ' <span class="u">ብር</span></p></div></div>';
+  h += '<h2 class="sec">ክፍት ትዕዛዞች</h2>';
+  if (recent.length) h += '<div class="ordwrap">' + recent.map(orderCard).join("") + '</div>';
+  else h += '<div class="empty">ክፍት ትዕዛዝ የለም።<br>ከታች "አዲስ ትዕዛዝ" ን ንካ።</div>';
+  if (!state.orders.length && !state.items.length) h += '<div class="row" style="margin-top:14px"><button class="btn" id="sample" type="button">ለመሞከር ምሳሌ ጨምር</button></div>';
+  return h + '<button class="btn primary fab" data-new="o" type="button">+ አዲስ ትዕዛዝ</button>';
+}
+function viewOrders(){
+  const labels = [["all","ሁሉም"],["open","ክፍት"],["done","ተጠናቋል"],["x","ተሰርዟል"]];
+  let list = state.orders.slice().sort((a, b) => b.date - a.date);
+  if (filter === "open") list = list.filter(o => ["new","neg","bought"].includes(o.status));
+  else if (filter !== "all") list = list.filter(o => o.status === filter);
+  let h = '<div class="chips">' + labels.map(l => '<button class="chip" data-filter="' + l[0] + '" aria-pressed="' + (filter === l[0]) + '" type="button">' + l[1] + '</button>').join("") + '</div>';
+  h += list.length ? '<div class="ordwrap">' + list.map(orderCard).join("") + '</div>' : '<div class="empty">እዚህ ምንም ትዕዛዝ የለም።</div>';
+  return h + '<button class="btn primary fab" data-new="o" type="button">+ አዲስ ትዕዛዝ</button>';
+}
+function viewItems(){
+  let h = '<div class="row between" style="margin-bottom:12px"><span style="color:var(--muted)">ለደንበኛ የምታሳያቸው እቃዎች</span>' +
+    (state.items.length ? '<button class="btn small" id="copyAll" type="button">ሁሉንም ቅዳ</button>' : "") + '</div>';
+  if (!state.items.length) h += '<div class="empty">እቃ አልጨመርክም።<br>ጨምረህ ለቴሌግራም ወይም ለፌስቡክ ቅዳ።</div>';
+  else h += '<div class="ordwrap">' + state.items.map(i =>
+    '<div class="card itm"><p class="t">' + esc(i.name) + '</p><p class="p num">' + (i.price ? fmt(i.price) + " ብር" : "ዋጋ በድርድር") + '</p>' +
+    (i.note ? '<p class="n">' + esc(i.note) + '</p>' : "") +
+    '<div class="row" style="margin-top:10px"><button class="btn small" data-copy="' + esc(i.id) + '" type="button">ቅዳ</button><button class="btn small ghost" data-edititem="' + esc(i.id) + '" type="button">አስተካክል</button></div></div>').join("") + '</div>';
+  return h + '<button class="btn primary fab" data-new="i" type="button">+ አዲስ እቃ</button>';
+}
+function viewSettings(){
+  const s = state.settings;
+  return '<div class="card"><div class="field"><label for="sName">ስምህ</label><input id="sName" value="' + esc(s.name) + '" autocomplete="name"></div>' +
+    '<div class="field"><label for="sPct">ነባሪ ኮሚሽን (%)</label><input id="sPct" type="number" inputmode="decimal" min="0" max="100" step="0.5" value="' + esc(s.pct) + '"></div>' +
+    '<button class="btn primary" id="saveSet" type="button">አስቀምጥ</button></div>' +
+    '<h2 class="sec">ዳታ</h2><div class="card stack"><p style="margin:0;color:var(--muted)">' +
+    (mode === "db" ? "ዳታህ በአካውንትህ ውስጥ በግል ተቀምጧል፤ ስልክ ብትቀይር አይጠፋም።" : "ዳታህ በዚህ ስልክ ብሮውዘር ውስጥ ብቻ ተቀምጧል። ኮፒ አስቀምጥ።") + '</p>' +
+    '<div class="row"><button class="btn small" id="exp" type="button">ዳታ ቅዳ</button><button class="btn small" id="imp" type="button">ዳታ መልስ</button></div></div>' +
+    '<h2 class="sec">እንደ አፕ ጫን</h2><div class="card help"><strong>ስልክ ላይ መነሻ ገጽ ላይ ለማስቀመጥ፦</strong><ol>' +
+    '<li>ይህንን ገጽ በቀጥታ በ Chrome (ወይም Safari) ክፈት።</li>' +
+    '<li>Chrome፦ ከላይ ያለውን ሦስት ነጥብ ⋮ ንካ፣ ከዚያ "Add to Home screen" ምረጥ።</li>' +
+    '<li>Safari (iPhone)፦ የማጋራት ቁልፍ ንካ፣ ከዚያ "Add to Home Screen" ምረጥ።</li></ol></div>';
+}
+function render(){
+  $("#appName").textContent = state.settings.name ? state.settings.name + " መዝገብ" : "የደላላ መዝገብ";
+  $("#modeBadge").textContent = mode === "db" ? "በደመና ተቀምጧል" : "በዚህ ስልክ ብቻ";
+  document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-current", b.dataset.tab === tab ? "page" : "false"));
+  const v = { home: viewHome, orders: viewOrders, items: viewItems, settings: viewSettings }[tab];
+  $("#view").innerHTML = v();
+}
+
+/* forms */
+function orderForm(o){
+  const isNew = !o;
+  o = o || { id: newId("o"), item: "", cust: "", phone: "", price: "", comm: "", status: "new", note: "", date: Date.now() };
+  openSheet(isNew ? "አዲስ ትዕዛዝ" : "ትዕዛዝ አስተካክል",
+    '<div class="field"><label for="fItem">እቃ</label><input id="fItem" value="' + esc(o.item) + '" placeholder="ለምሳሌ፦ ሳምሰንግ ስልክ"></div>' +
+    '<div class="two"><div class="field"><label for="fCust">ደንበኛ</label><input id="fCust" value="' + esc(o.cust) + '" autocomplete="off"></div>' +
+    '<div class="field"><label for="fPhone">ስልክ</label><input id="fPhone" type="tel" value="' + esc(o.phone) + '"></div></div>' +
+    '<div class="two"><div class="field"><label for="fPrice">የተስማማ ዋጋ (ብር)</label><input id="fPrice" type="number" inputmode="decimal" value="' + esc(o.price) + '"></div>' +
+    '<div class="field"><label for="fComm">ኮሚሽን (ብር)</label><input id="fComm" type="number" inputmode="decimal" value="' + esc(o.comm) + '"></div></div>' +
+    '<p style="margin:-4px 0 12px;color:var(--muted);font-size:14px">ኮሚሽን ባዶ ከሆነ ' + esc(state.settings.pct) + '% ይሰላል።</p>' +
+    '<div class="field"><label for="fStatus">ሁኔታ</label><select id="fStatus">' + Object.keys(ST).map(k => '<option value="' + k + '"' + (k === o.status ? " selected" : "") + ">" + ST[k] + "</option>").join("") + '</select></div>' +
+    '<div class="field"><label for="fNote">ማስታወሻ</label><textarea id="fNote">' + esc(o.note) + '</textarea></div>' +
+    '<div class="row"><button class="btn primary" id="fSave" type="button">አስቀምጥ</button>' + (isNew ? "" : '<button class="btn danger" id="fDel" type="button">ሰርዝ</button>') + '</div>');
+  let touched = !!o.comm;
+  $("#fComm").addEventListener("input", () => { touched = $("#fComm").value !== ""; });
+  $("#fPrice").addEventListener("input", () => { if (!touched) $("#fComm").value = Math.round((Number($("#fPrice").value) || 0) * (Number(state.settings.pct) || 0) / 100) || ""; });
+  $("#fSave").addEventListener("click", () => {
+    const item = $("#fItem").value.trim();
+    if (!item) { toast("የእቃውን ስም ጻፍ"); $("#fItem").focus(); return; }
+    const price = Number($("#fPrice").value) || 0;
+    let comm = $("#fComm").value === "" ? Math.round(price * (Number(state.settings.pct) || 0) / 100) : Number($("#fComm").value) || 0;
+    const status = $("#fStatus").value;
+    const doneAt = status === "done" ? (o.doneAt || Date.now()) : null;
+    put("o", { id: o.id, item, cust: $("#fCust").value.trim(), phone: $("#fPhone").value.trim(), price, comm, status, note: $("#fNote").value.trim(), date: o.date, doneAt });
+    closeSheet(); toast("ተቀምጧል");
+  });
+  if (!isNew) $("#fDel").addEventListener("click", e => {
+    if (e.target.dataset.sure) { remove("o", o.id); closeSheet(); toast("ተሰርዟል"); }
+    else { e.target.dataset.sure = "1"; e.target.textContent = "እርግጠኛ ነህ? እንደገና ንካ"; }
+  });
+}
+function itemForm(it){
+  const isNew = !it;
+  it = it || { id: newId("i"), name: "", price: "", note: "" };
+  openSheet(isNew ? "አዲስ እቃ" : "እቃ አስተካክል",
+    '<div class="field"><label for="iName">የእቃ ስም</label><input id="iName" value="' + esc(it.name) + '"></div>' +
+    '<div class="field"><label for="iPrice">ዋጋ (ብር)</label><input id="iPrice" type="number" inputmode="decimal" value="' + esc(it.price) + '"></div>' +
+    '<div class="field"><label for="iNote">መግለጫ</label><textarea id="iNote">' + esc(it.note) + '</textarea></div>' +
+    '<div class="row"><button class="btn primary" id="iSave" type="button">አስቀምጥ</button>' + (isNew ? "" : '<button class="btn danger" id="iDel" type="button">ሰርዝ</button>') + '</div>');
+  $("#iSave").addEventListener("click", () => {
+    const name = $("#iName").value.trim();
+    if (!name) { toast("የእቃውን ስም ጻፍ"); return; }
+    put("i", { id: it.id, name, price: Number($("#iPrice").value) || 0, note: $("#iNote").value.trim() });
+    closeSheet(); toast("ተቀምጧል");
+  });
+  if (!isNew) $("#iDel").addEventListener("click", e => {
+    if (e.target.dataset.sure) { remove("i", it.id); closeSheet(); }
+    else { e.target.dataset.sure = "1"; e.target.textContent = "እርግጠኛ ነህ? እንደገና ንካ"; }
+  });
+}
+const itemText = i => i.name + (i.price ? "\nዋጋ፦ " + fmt(i.price) + " ብር" : "") + (i.note ? "\n" + i.note : "");
+function importSheet(){
+  openSheet("ዳታ መልስ", '<div class="field"><label for="impTxt">ቀደም ብለህ የቀዳኸውን ዳታ እዚህ ለጥፍ</label><textarea id="impTxt" rows="8"></textarea></div><button class="btn primary" id="impGo" type="button">መልስ</button>');
+  $("#impGo").addEventListener("click", async () => {
+    try {
+      const d = JSON.parse($("#impTxt").value);
+      for (const o of d.orders || []) await put("o", o);
+      for (const i of d.items || []) await put("i", i);
+      if (d.settings) await putSettings(d.settings);
+      closeSheet(); toast("ተመልሷል");
+    } catch (e) { toast("ዳታው አልተነበበም"); }
+  });
+}
+async function addSamples(){
+  const now = Date.now(), day = 86400000;
+  await put("i", { id: newId("i"), name: "ምሳሌ፦ ላፕቶፕ", price: 45000, note: "ምሳሌ ነው፤ ሰርዘው።" });
+  await put("o", { id: newId("o"), item: "ምሳሌ፦ ስልክ", cust: "ምሳሌ ደንበኛ", phone: "", price: 20000, comm: 1000, status: "neg", note: "ምሳሌ ነው", date: now - day, doneAt: null });
+  await put("o", { id: newId("o"), item: "ምሳሌ፦ ቴሌቪዥን", cust: "ምሳሌ ደንበኛ", phone: "", price: 30000, comm: 1500, status: "done", note: "ምሳሌ ነው", date: now - 2 * day, doneAt: now });
+}
+
+/* events */
+document.querySelector(".tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { tab = b.dataset.tab; render(); window.scrollTo(0, 0); } });
+$("#view").addEventListener("click", e => {
+  const t = e.target.closest("button"); if (!t) return;
+  if (t.dataset.new === "o") orderForm();
+  else if (t.dataset.new === "i") itemForm();
+  else if (t.dataset.edit) orderForm(state.orders.find(o => o.id === t.dataset.edit));
+  else if (t.dataset.edititem) itemForm(state.items.find(i => i.id === t.dataset.edititem));
+  else if (t.dataset.filter) { filter = t.dataset.filter; render(); }
+  else if (t.dataset.copy) copyText(itemText(state.items.find(i => i.id === t.dataset.copy)));
+  else if (t.id === "copyAll") copyText(state.items.map(itemText).join("\n\n"));
+  else if (t.id === "sample") addSamples();
+  else if (t.id === "saveSet") putSettings({ name: $("#sName").value.trim(), pct: Number($("#sPct").value) || 0 }).then(() => toast("ተቀምጧል"));
+  else if (t.id === "exp") copyText(JSON.stringify({ orders: state.orders, items: state.items, settings: state.settings }));
+  else if (t.id === "imp") importSheet();
+});
+
+/* data connection: private per-person storage when signed in, otherwise this phone only */
+async function initDb(){
+  try {
+    if (!window.claude || !claude.use) return;
+    const got = await Promise.race([Promise.all([claude.use("db"), claude.use("user")]), new Promise(r => setTimeout(() => r([null, null]), 8000))]);
+    const db = got[0], user = got[1];
+    if (!db || !user) return;
+    const uid = await user.id();
+    col = db.collection("data/users/" + uid);
+    mode = "db";
+    state = { orders: [], items: [], settings: { pct: 5, name: "" } };
+    render();
+    col.onSnapshot(snap => {
+      const orders = [], items = []; let settings = state.settings;
+      snap.docs.forEach(d => {
+        const x = Object.assign({ id: d.id }, d.data());
+        if (x.t === "o") orders.push(x); else if (x.t === "i") items.push(x); else if (x.t === "s") settings = { pct: x.pct, name: x.name };
+      });
+      state.orders = orders; state.items = items; state.settings = settings; render();
+    }, () => toast("ዳታ መጫን አልተቻለም"));
+  } catch (e) { /* stay in local mode */ }
+}
+
+/* icon for "Add to Home screen" */
+try {
+  const c = document.createElement("canvas"); c.width = c.height = 180;
+  const g = c.getContext("2d"); g.fillStyle = "#0b6b4f"; g.fillRect(0, 0, 180, 180);
+  g.fillStyle = "#fff"; g.font = "bold 110px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("ደ", 90, 96);
+  const l = document.createElement("link"); l.rel = "apple-touch-icon"; l.href = c.toDataURL("image/png"); document.head.appendChild(l);
+} catch (e) {}
+
+$("#todayStr").textContent = ethStr(Date.now());
+loadLocal();
+render();
+initDb();
+</script>
+</body>
+</html>

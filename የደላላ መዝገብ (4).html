@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="am"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>የደላላ መዝገብ</title>
+<meta name="claude:search" content="An Amharic broker's ledger app for tracking orders, commissions and products to promote. Users log deals with customer, price and status, see earned and expected commission by Ethiopian calendar month, and copy product lists for Telegram or Facebook. Clean green mobile layout with bottom tabs; a sales tracker or commission log.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Ethiopic:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#F2F5F3;--card:#fff;--ink:#17231D;--mute:#5E6B64;--line:#DCE3DE;--acc:#22694A;--acc2:#B7791F;--bad:#B23B3B;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101612;--card:#1A231E;--ink:#E7EEE9;--mute:#9AA9A0;--line:#2B3730;--acc:#5BC08E;--acc2:#E2A94A;--bad:#E07070;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101612;--card:#1A231E;--ink:#E7EEE9;--mute:#9AA9A0;--line:#2B3730;--acc:#5BC08E;--acc2:#E2A94A;--bad:#E07070;color-scheme:dark}
+*{box-sizing:inherit}html{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans Ethiopic","Nyala",system-ui,sans-serif;padding-bottom:84px}
+main{max-width:640px;margin:0 auto;padding:16px}
+h1{font-size:1.6rem;margin:4px 0 2px;font-weight:800}
+h2{font-size:1.1rem;margin:22px 0 8px}
+.sub{color:var(--mute);font-size:.9rem;margin:0}
+.big{background:var(--acc);color:#fff;border-radius:18px;padding:18px;margin:14px 0}
+.big b{display:block;font-size:2rem;font-weight:800}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.st{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.st b{display:block;font-size:1.25rem}.st span{color:var(--mute);font-size:.85rem}
+.row{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:8px 0;display:flex;gap:10px;align-items:center;cursor:pointer}
+.row .t{flex:1;min-width:0}.row .t div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row small{color:var(--mute)}
+.tag{font-size:.78rem;padding:2px 9px;border-radius:99px;border:1px solid var(--line);white-space:nowrap}
+.tag.done{color:var(--acc);border-color:var(--acc)}.tag.cancel{color:var(--bad);border-color:var(--bad)}
+.chips{display:flex;gap:6px;overflow-x:auto;margin:10px 0}
+button,.btn{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 14px;cursor:pointer}
+button.on,.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+.dng{color:var(--bad);border-color:var(--bad)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.fab{position:fixed;right:18px;bottom:calc(84px + env(safe-area-inset-bottom,0px));border-radius:99px;padding:12px 20px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1;border:0;border-radius:0;padding:14px 0;background:none;color:var(--mute)}
+nav button.on{color:var(--acc);font-weight:800;background:none}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:20}
+.sheet.open{display:flex}
+.pan{background:var(--bg);width:100%;max-width:640px;max-height:92%;overflow:auto;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+label{display:block;font-size:.85rem;color:var(--mute);margin:10px 0 3px}
+input,select,textarea{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.acts{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.empty{color:var(--mute);padding:20px 0;text-align:center}
+.toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:99px;display:none;z-index:30}
+.note{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:.92rem}
+</style></head><body>
+<main id="app"><p class="sub">በመጫን ላይ…</p></main>
+<button class="fab pri" id="fab">+ ትዕዛዝ</button>
+<nav id="nav"></nav>
+<div class="sheet" id="sheet"><div class="pan" id="pan"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+const $=s=>document.querySelector(s);
+const MON=["መስከረም","ጥቅምት","ኅዳር","ታኅሣሥ","ጥር","የካቲት","መጋቢት","ሚያዝያ","ግንቦት","ሰኔ","ሐምሌ","ነሐሴ","ጳጉሜን"];
+const ST={new:"አዲስ",neg:"በድርድር",bought:"ተገዝቷል",done:"ተጠናቋል",cancel:"ተሰርዟል"};
+const OPEN=["new","neg","bought"];
+const PAGES=[["home","ዋና"],["orders","ትዕዛዝ"],["items","እቃ"],["set","ቅንብር"]];
+let S={orders:[],items:[],set:{name:"",pct:5}},page="home",filt="all",db=null,base="",ready=false;
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=n=>(Math.round((+n||0)*100)/100).toLocaleString("en")+" ብር";
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function g2e(t){const D=new Date(t),Y=D.getFullYear(),M=D.getMonth()+1,d=D.getDate(),a=Math.floor((14-M)/12),y=Y+4800-a,m=M+12*a-3;
+const j=d+Math.floor((153*m+2)/5)+365*y+Math.floor(y/4)-Math.floor(y/100)+Math.floor(y/400)-32045,E=1723856,r=((j-E)%1461+1461)%1461,n=r%365+365*Math.floor(r/1460);
+return{y:4*Math.floor((j-E)/1461)+Math.floor(r/365)-Math.floor(r/1460),m:Math.floor(n/30)+1,d:n%30+1}}
+const fmt=t=>{if(!t)return"";const e=g2e(t);return e.d+" "+MON[e.m-1]+" "+e.y};
+function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(()=>t.style.display="none",1800)}
+async function copy(txt){try{await navigator.clipboard.writeText(txt)}catch(e){const a=document.createElement("textarea");a.value=txt;document.body.appendChild(a);a.select();document.execCommand("copy");a.remove()}toast("ተቀድቷል")}
+/* storage */
+const path=k=>k==="set"?base:base+"/lists/"+k;
+function saveLocal(){try{localStorage.setItem("delala",JSON.stringify(S))}catch(e){}}
+function put(k,o){const{id,...d}=o;const L=S[k],i=L.findIndex(x=>x.id===id);i<0?L.push(o):L[i]=o;render();
+if(db)db.collection(path(k)).doc(id).set(d).catch(()=>toast("አልተቀመጠም፤ እንደገና ሞክር"));else saveLocal()}
+function del(k,id){S[k]=S[k].filter(x=>x.id!==id);render();if(db)db.collection(path(k)).doc(id).delete().catch(()=>toast("አልተሰረዘም"));else saveLocal()}
+function saveSet(){render();if(db)db.collection(base).doc("settings").set(S.set).catch(()=>toast("አልተቀመጠም"));else saveLocal()}
+async function init(){render();
+const fb=setTimeout(()=>{if(!ready)local()},10000);
+try{const d=await claude.use("db"),u=d&&await claude.use("user");
+if(d&&u&&!ready){db=d;base="data/users/"+(await u.id());let n=0;const done=()=>{if(++n>=3){ready=true;clearTimeout(fb);render()}};
+for(const k of["orders","items"])db.collection(path(k)).onSnapshot(s=>{S[k]=s.docs.map(x=>({id:x.id,...x.data()}));done();render()},()=>done());
+db.collection(base).doc("settings").onSnapshot(s=>{if(s.exists)S.set={...S.set,...s.data()};done();render()},()=>done());
+}else local()}catch(e){local()}}
+function local(){if(ready)return;ready=true;try{const v=JSON.parse(localStorage.getItem("delala")||"null");if(v)S=v}catch(e){}render()}
+/* views */
+const comm=o=>+o.comm||0;
+function orow(o){return`<div class="row" data-o="${esc(o.id)}"><div class="t"><div><b>${esc(o.item)}</b> · ${esc(o.cust)}</div><small>${fmt(o.at)} · ${money(o.price)} · ኮሚሽን ${money(comm(o))}</small></div><span class="tag ${esc(o.st)}">${ST[o.st]||""}</span></div>`}
+function vHome(){const now=g2e(Date.now()),done=S.orders.filter(o=>o.st==="done"),open=S.orders.filter(o=>OPEN.includes(o.st));
+const mon=done.filter(o=>{const e=g2e(o.doneAt||o.at);return e.y===now.y&&e.m===now.m}).reduce((a,o)=>a+comm(o),0);
+const rec=open.slice().sort((a,b)=>b.at-a.at).slice(0,5);
+return`<p class="sub">${fmt(Date.now())}</p><h1>${S.set.name?"ሰላም፣ "+esc(S.set.name):"የደላላ መዝገብ"}</h1>
+<div class="big">የ${MON[now.m-1]} ኮሚሽን<b>${money(mon)}</b></div>
+<div class="grid"><div class="st"><b style="color:var(--acc2)">${money(open.reduce((a,o)=>a+comm(o),0))}</b><span>የሚጠበቅ ኮሚሽን</span></div>
+<div class="st"><b>${money(done.reduce((a,o)=>a+comm(o),0))}</b><span>ጠቅላላ ያገኘኸው</span></div>
+<div class="st"><b>${open.length}</b><span>ክፍት ትዕዛዞች</span></div><div class="st"><b>${done.length}</b><span>የተጠናቀቁ</span></div></div>
+<h2>የቅርብ ክፍት ትዕዛዞች</h2>${rec.map(orow).join("")||`<p class="empty">ክፍት ትዕዛዝ የለም። “+ ትዕዛዝ” ንካ።</p>`}`}
+function vOrders(){const F={all:"ሁሉም",open:"ክፍት",done:"ተጠናቋል",cancel:"ተሰርዟል"};
+const L=S.orders.filter(o=>filt==="all"||(filt==="open"?OPEN.includes(o.st):o.st===filt)).sort((a,b)=>b.at-a.at);
+return`<h1>ትዕዛዞች</h1><div class="chips">${Object.entries(F).map(([k,v])=>`<button data-f="${k}" class="${filt===k?"on":""}">${v}</button>`).join("")}</div>
+${L.map(orow).join("")||`<p class="empty">እዚህ ምንም ትዕዛዝ የለም።</p>`}`}
+const itxt=i=>`📦 ${i.name}\n💰 ${money(i.price)}${i.desc?"\n"+i.desc:""}`;
+function vItems(){return`<h1>እቃዎች</h1><div class="acts"><button class="pri" data-a="newitem">+ እቃ ጨምር</button>${S.items.length?`<button data-a="copyall">ሁሉንም ቅዳ</button>`:""}</div>
+${S.items.map(i=>`<div class="row" data-i="${esc(i.id)}"><div class="t"><div><b>${esc(i.name)}</b></div><small>${money(i.price)}${i.desc?" · "+esc(i.desc):""}</small></div><button data-c="${esc(i.id)}">ቅዳ</button></div>`).join("")||`<p class="empty">የምታስተዋውቀውን እቃ ጨምር።</p>`}`}
+function vSet(){return`<h1>ቅንብር</h1><label>ስምህ</label><input id="sn" value="${esc(S.set.name)}">
+<label>ነባሪ ኮሚሽን %</label><input id="sp" type="number" step="0.5" min="0" value="${esc(S.set.pct)}">
+<div class="acts"><button class="pri" data-a="saveset">አስቀምጥ</button></div>
+<h2>ዳታ</h2><div class="acts"><button data-a="export">ዳታ ቅዳ</button><button data-a="import">ዳታ መልስ</button><button data-a="sample">ለመሞከር ምሳሌ ጨምር</button></div>
+${db?"":`<p class="sub" style="margin-top:8px">ዳታ አሁን በዚህ ስልክ ላይ ብቻ ነው የተቀመጠው። ከአካውንትህ ጋር ለማያያዝ በ claude.ai ገብተህ ክፈት።</p>`}
+<h2>በስልክ መነሻ ገጽ ላይ ለመጫን</h2><div class="note">Android (Chrome)፦ ⋮ ምናሌ → “Add to Home screen”።<br>iPhone (Safari)፦ የማጋሪያ ቁልፍ ⬆ → “Add to Home Screen”።<br>ለመክፈት ኢንተርኔት ያስፈልጋል።</div>`}
+function render(){$("#nav").innerHTML=PAGES.map(([k,v])=>`<button data-p="${k}" class="${page===k?"on":""}">${v}</button>`).join("");
+$("#fab").style.display=page==="home"||page==="orders"?"":"none";
+if(!ready){$("#app").innerHTML=`<p class="sub">በመጫን ላይ…</p>`;return}
+if($("#sheet").classList.contains("open")&&page==="set")return;
+$("#app").innerHTML={home:vHome,orders:vOrders,items:vItems,set:vSet}[page]()}
+/* sheets */
+const open=h=>{$("#pan").innerHTML=h;$("#sheet").classList.add("open")},close=()=>$("#sheet").classList.remove("open");
+function oForm(o){o=o||{st:"new"};open(`<h2 style="margin-top:0">${o.id?"ትዕዛዝ አስተካክል":"አዲስ ትዕዛዝ"}</h2>
+<label>እቃ</label><input id="fi" list="il" value="${esc(o.item)}"><datalist id="il">${S.items.map(i=>`<option value="${esc(i.name)}">`).join("")}</datalist>
+<label>ደንበኛ</label><input id="fc" value="${esc(o.cust)}"><label>ስልክ</label><input id="fp" type="tel" value="${esc(o.phone)}">
+<label>የተስማማ ዋጋ (ብር)</label><input id="fr" type="number" inputmode="decimal" value="${esc(o.price)}">
+<label>ኮሚሽን (ባዶ ከሆነ ${esc(S.set.pct)}% ይሰላል)</label><input id="fm" type="number" inputmode="decimal" value="${o.id?esc(o.comm):""}">
+<label>ሁኔታ</label><select id="fs">${Object.entries(ST).map(([k,v])=>`<option value="${k}"${o.st===k?" selected":""}>${v}</option>`).join("")}</select>
+<label>ማስታወሻ</label><textarea id="fn" rows="2">${esc(o.note)}</textarea>
+<div class="acts"><button class="pri" id="sv">አስቀምጥ</button><button id="cl">ዝጋ</button>${o.id?`<button class="dng" id="dl">ሰርዝ</button>`:""}</div>`);
+$("#sv").onclick=()=>{const item=$("#fi").value.trim(),price=+$("#fr").value||0;if(!item){toast("የእቃውን ስም ጻፍ");return}
+const m=$("#fm").value.trim(),st=$("#fs").value;
+put("orders",{id:o.id||uid(),item,cust:$("#fc").value.trim(),phone:$("#fp").value.trim(),price,comm:m===""?Math.round(price*S.set.pct)/100:+m,st,note:$("#fn").value.trim(),at:o.at||Date.now(),doneAt:st==="done"?(o.doneAt||Date.now()):null});close();toast("ተቀምጧል")};
+$("#cl").onclick=close;if(o.id)$("#dl").onclick=e=>{if(e.target.dataset.sure){del("orders",o.id);close();toast("ተሰርዟል")}else{e.target.dataset.sure=1;e.target.textContent="እርግጠኛ ነህ? እንደገና ንካ"}}}
+function iForm(i){i=i||{};open(`<h2 style="margin-top:0">${i.id?"እቃ አስተካክል":"አዲስ እቃ"}</h2><label>ስም</label><input id="in" value="${esc(i.name)}">
+<label>ዋጋ (ብር)</label><input id="ip" type="number" value="${esc(i.price)}"><label>መግለጫ</label><textarea id="id" rows="3">${esc(i.desc)}</textarea>
+<div class="acts"><button class="pri" id="sv">አስቀምጥ</button><button id="cl">ዝጋ</button>${i.id?`<button class="dng" id="dl">ሰርዝ</button>`:""}</div>`);
+$("#sv").onclick=()=>{const name=$("#in").value.trim();if(!name){toast("ስም ጻፍ");return}put("items",{id:i.id||uid(),name,price:+$("#ip").value||0,desc:$("#id").value.trim()});close()};
+$("#cl").onclick=close;if(i.id)$("#dl").onclick=e=>{if(e.target.dataset.sure){del("items",i.id);close()}else{e.target.dataset.sure=1;e.target.textContent="እርግጠኛ ነህ? እንደገና ንካ"}}}
+function sample(){const d=864e5,n=Date.now();
+[["ሳምሰንግ A15 ስልክ",18500,"አዲስ፣ 128GB"],["የቢሮ ወንበር",7200,"ጥቁር፣ የሚሽከረከር"],["ኢንጀራ ምጣድ",3400,"ኤሌክትሪክ"]].forEach(([name,price,desc])=>put("items",{id:uid(),name,price,desc}));
+[["ሳምሰንግ A15 ስልክ","አበበ","0911000001",18000,"done",9],["የቢሮ ወንበር","ሰላማዊት","0911000002",7000,"neg",3],["ኢንጀራ ምጣድ","ዮናስ","0911000003",3300,"new",1],["ሳምሰንግ A15 ስልክ","ሄለን","0911000004",18200,"bought",2],["የቢሮ ወንበር","ካሳ","0911000005",6900,"cancel",5]]
+.forEach(([item,cust,phone,price,st,ago])=>put("orders",{id:uid(),item,cust,phone,price,comm:Math.round(price*S.set.pct)/100,st,note:"",at:n-ago*d,doneAt:st==="done"?n-d:null}));toast("ምሳሌ ተጨምሯል")}
+document.addEventListener("click",e=>{const t=e.target.closest("[data-p],[data-f],[data-o],[data-i],[data-c],[data-a],#fab");if(!t)return;const D=t.dataset;
+if(t.id==="fab")return oForm();
+if(D.p){page=D.p;render();scrollTo(0,0)}else if(D.f){filt=D.f;render()}
+else if(D.c){e.stopPropagation();const i=S.items.find(x=>x.id===D.c);i&&copy(itxt(i))}
+else if(D.o)oForm(S.orders.find(x=>x.id===D.o));else if(D.i)iForm(S.items.find(x=>x.id===D.i));
+else if(D.a==="newitem")iForm();else if(D.a==="copyall")copy(S.items.map(itxt).join("\n\n"));
+else if(D.a==="saveset"){S.set={name:$("#sn").value.trim(),pct:+$("#sp").value||0};saveSet();toast("ተቀምጧል")}
+else if(D.a==="export")copy(JSON.stringify({orders:S.orders,items:S.items,set:S.set}));
+else if(D.a==="sample")sample();
+else if(D.a==="import"){open(`<h2 style="margin-top:0">ዳታ መልስ</h2><p class="sub">በ“ዳታ ቅዳ” የቀዳኸውን ጽሑፍ እዚህ ለጥፍ።</p><textarea id="ij" rows="6"></textarea><div class="acts"><button class="pri" id="sv">መልስ</button><button id="cl">ዝጋ</button></div>`);
+$("#cl").onclick=close;$("#sv").onclick=()=>{try{const v=JSON.parse($("#ij").value);(v.items||[]).forEach(x=>put("items",x));(v.orders||[]).forEach(x=>put("orders",x));if(v.set){S.set={...S.set,...v.set};saveSet()}close();toast("ዳታ ተመልሷል")}catch(er){toast("ጽሑፉ ትክክል አይደለም")}}}});
+$("#sheet").addEventListener("click",e=>{if(e.target.id==="sheet")close()});
+init();
+</script></body></html>
